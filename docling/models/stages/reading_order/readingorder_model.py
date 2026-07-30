@@ -203,6 +203,12 @@ class ReadingOrderModel:
 
             if isinstance(element, TextElement):
                 if element.label == DocItemLabel.CODE:
+                    # A code block interrupts any ongoing list: without this,
+                    # list items that follow the code are appended to the
+                    # earlier list group and end up *before* the code in the
+                    # document structure.
+                    current_list = None
+
                     cap_text = element.text
                     prov = ProvenanceItem(
                         page_no=element.page_no,
@@ -244,6 +250,10 @@ class ReadingOrderModel:
                             )
 
             elif isinstance(element, Table):
+                # Tables, figures and containers interrupt lists as well
+                # (see the code-block case above).
+                current_list = None
+
                 tbl_data = self._table_data_from_table(element)
 
                 prov = ProvenanceItem(
@@ -301,6 +311,8 @@ class ReadingOrderModel:
                 # TODO: Consider adding children of Table.
 
             elif isinstance(element, FigureElement):
+                current_list = None
+
                 cap_text = ""
                 prov = ProvenanceItem(
                     page_no=element.page_no,
@@ -330,6 +342,8 @@ class ReadingOrderModel:
                 self._add_child_elements(element, pic, out_doc)
 
             elif isinstance(element, ContainerElement):  # Form, KV region
+                current_list = None
+
                 label = element.label
                 group_label = GroupLabel.UNSPECIFIED
                 if label == DocItemLabel.FORM:
